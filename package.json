@@ -1,0 +1,16 @@
+{
+    "name": "clinica-vida-watson",
+    "version": "1.0.0",
+    "description": "Bot de agendamento de consultas no watsonx Orchestrate com API própria via custom extension",
+    "private": true,
+    "type": "module",
+    "engines": {
+        "node": ">=22.9"
+    },
+    "scripts": {
+        "start": "node --env-file-if-exists=.env api/server.js",
+        "test": "node --test",
+        "actions": "node watson/gerar-actions.mjs",
+        "fluxograma": "node docs/gerar-fluxograma.mjs"
+    }
+}

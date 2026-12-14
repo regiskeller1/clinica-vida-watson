@@ -1,0 +1,388 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "Clínica Vida - Agenda",
+        "version": "1.0.0",
+        "description": "API de agenda (dados fictícios) usada como custom extension no watsonx Orchestrate."
+    },
+    "servers": [
+        {
+            "url": "http://localhost:3001",
+            "description": "Troque pela URL pública da API (túnel ou deploy) antes de importar no Watson"
+        }
+    ],
+    "security": [
+        {
+            "apiKey": []
+        }
+    ],
+    "paths": {
+        "/pacientes/{cpf}": {
+            "get": {
+                "operationId": "buscarPaciente",
+                "summary": "Buscar paciente pelo CPF",
+                "parameters": [
+                    {
+                        "name": "cpf",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "CPF com 11 digitos (aceita pontos e traco)"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Resultado da busca (encontrado true ou false)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Paciente"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "CPF invalido"
+                    },
+                    "500": {
+                        "description": "Sistema de cadastro indisponivel"
+                    }
+                }
+            }
+        },
+        "/pacientes/{cpf}/agendamentos": {
+            "get": {
+                "operationId": "consultasDoPaciente",
+                "summary": "Consultas agendadas do paciente",
+                "parameters": [
+                    {
+                        "name": "cpf",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Lista de consultas",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ListaAgendamentos"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Sistema de agenda indisponivel"
+                    }
+                }
+            }
+        },
+        "/horarios": {
+            "get": {
+                "operationId": "horariosDisponiveis",
+                "summary": "Horarios livres por especialidade e convenio",
+                "parameters": [
+                    {
+                        "name": "especialidade",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "clinico-geral, cardiologia, dermatologia, pediatria ou ginecologia"
+                    },
+                    {
+                        "name": "convenio",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "particular, saude-mais ou vida-plena (vazio: usa o convenio do cadastro do cpf)"
+                    },
+                    {
+                        "name": "cpf",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "CPF do paciente, para usar o convenio do cadastro"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Ate 4 horarios livres",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ListaHorarios"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Especialidade ou convenio invalido"
+                    }
+                }
+            }
+        },
+        "/agendamentos": {
+            "post": {
+                "operationId": "agendarConsulta",
+                "summary": "Agendar consulta",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "cpf"
+                                ],
+                                "properties": {
+                                    "cpf": {
+                                        "type": "string"
+                                    },
+                                    "nome": {
+                                        "type": "string",
+                                        "description": "Obrigatorio so na primeira consulta"
+                                    },
+                                    "convenio": {
+                                        "type": "string",
+                                        "description": "Vazio: usa o convenio do cadastro"
+                                    },
+                                    "horario_id": {
+                                        "type": "string",
+                                        "description": "Ou informe opcao + ids"
+                                    },
+                                    "opcao": {
+                                        "type": "string",
+                                        "description": "Numero escolhido na lista (1 a 4)"
+                                    },
+                                    "ids": {
+                                        "type": "string",
+                                        "description": "Campo ids devolvido por horariosDisponiveis"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Consulta agendada",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Agendamento"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Horario acabou de ser ocupado"
+                    },
+                    "422": {
+                        "description": "Convenio nao aceito"
+                    }
+                }
+            }
+        },
+        "/cancelamentos": {
+            "post": {
+                "operationId": "cancelarConsulta",
+                "summary": "Cancelar consulta pela opcao da lista do paciente",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "cpf",
+                                    "opcao"
+                                ],
+                                "properties": {
+                                    "cpf": {
+                                        "type": "string"
+                                    },
+                                    "opcao": {
+                                        "type": "string",
+                                        "description": "Numero da consulta na lista (1, 2...)"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Consulta cancelada",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "cancelado": {
+                                            "type": "boolean"
+                                        },
+                                        "protocolo": {
+                                            "type": "string"
+                                        },
+                                        "descricao": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Agendamento nao encontrado para este CPF"
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "apiKey": {
+                "type": "apiKey",
+                "in": "header",
+                "name": "x-api-key"
+            }
+        },
+        "schemas": {
+            "Paciente": {
+                "type": "object",
+                "properties": {
+                    "encontrado": {
+                        "type": "boolean"
+                    },
+                    "nome": {
+                        "type": "string"
+                    },
+                    "primeiro_nome": {
+                        "type": "string"
+                    },
+                    "convenio": {
+                        "type": "string"
+                    },
+                    "convenio_nome": {
+                        "type": "string"
+                    }
+                }
+            },
+            "Horario": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "medico": {
+                        "type": "string"
+                    },
+                    "especialidade": {
+                        "type": "string"
+                    },
+                    "data": {
+                        "type": "string"
+                    },
+                    "hora": {
+                        "type": "string"
+                    },
+                    "descricao": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ListaHorarios": {
+                "type": "object",
+                "properties": {
+                    "total": {
+                        "type": "integer"
+                    },
+                    "especialidade": {
+                        "type": "string"
+                    },
+                    "convenio": {
+                        "type": "string"
+                    },
+                    "lista": {
+                        "type": "string"
+                    },
+                    "ids": {
+                        "type": "string"
+                    },
+                    "horarios": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Horario"
+                        }
+                    }
+                }
+            },
+            "Agendamento": {
+                "type": "object",
+                "properties": {
+                    "protocolo": {
+                        "type": "string"
+                    },
+                    "nome": {
+                        "type": "string"
+                    },
+                    "especialidade": {
+                        "type": "string"
+                    },
+                    "convenio": {
+                        "type": "string"
+                    },
+                    "descricao": {
+                        "type": "string"
+                    },
+                    "orientacoes": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ListaAgendamentos": {
+                "type": "object",
+                "properties": {
+                    "total": {
+                        "type": "integer"
+                    },
+                    "agendamentos": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "protocolo": {
+                                    "type": "string"
+                                },
+                                "especialidade": {
+                                    "type": "string"
+                                },
+                                "descricao": {
+                                    "type": "string"
+                                },
+                                "resumo": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "lista": {
+                        "type": "string"
+                    }
+                }
+            }
+        }
+    }
+}
