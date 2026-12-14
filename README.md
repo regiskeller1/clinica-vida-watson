@@ -8,7 +8,7 @@ Clínica, médicos, convênios e pacientes são fictícios.
 
 ## Demonstração
 
-[![Vídeo de demonstração](https://img.youtube.com/vi/jJtJXKgoB5I/maxresdefault.jpg)](https://www.youtube.com/watch?v=jJtJXKgoB5I)
+[![Vídeo de demonstração](https://img.youtube.com/vi/jJtJXKgoB5I/hqdefault.jpg)](https://www.youtube.com/watch?v=jJtJXKgoB5I)
 
 Vídeo de 3 minutos com os cinco cenários: paciente cadastrada, primeira consulta, sem horário no convênio, sistema fora do ar e cancelamento.
 
